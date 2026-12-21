@@ -1,5 +1,7 @@
 % Derived from ruff Rust quality norms
 
+exclude("**/fixtures/*").
+
 rule("no-ignored-tests", warn).
 title("no-ignored-tests", "Avoid ignored Rust tests").
 why("no-ignored-tests", "Ignored tests silently drop coverage.").
