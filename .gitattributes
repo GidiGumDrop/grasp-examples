@@ -1,0 +1,2 @@
+# These are grasp rules in Answer Set Programming syntax, not Lambdapi proofs.
+*.lp linguist-language=Answer-Set-Programming

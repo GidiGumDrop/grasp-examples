@@ -1,6 +1,7 @@
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L46
 rule("queries-in-repository", error).
 title("queries-in-repository", "All database queries live in repository files").
-why("queries-in-repository", "Repositories apply soft-delete filtering and organization scoping. A query built elsewhere has to remember both.").
+why("queries-in-repository", "server/AGENTS.md: \"ALL database queries MUST be in repository files.\" Repositories apply soft-delete filtering and organization scoping. A query built elsewhere has to remember both.").
 fix("queries-in-repository", "Add a method to the module's repository.py built on self.get_base_statement(), and call it through <Name>Repository.from_session(session).").
 applies("queries-in-repository", "polar/*.py").
 

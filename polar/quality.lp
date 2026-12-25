@@ -1,8 +1,9 @@
 % Code that should not exist.
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/.agents/skills/reuse-check/SKILL.md#L12-L13
 rule("no-duplicate-functions", error).
 title("no-duplicate-functions", "The same function body may not exist twice").
-why("no-duplicate-functions", "The copy misses the next bug fix. Agents write one whenever they do not search first.").
+why("no-duplicate-functions", ".agents/skills/reuse-check/SKILL.md: \"new code that duplicates something the repo already has\". The copy misses the next bug fix. Agents write one whenever they do not search first. The rule is wider: it checks existing code too.").
 fix("no-duplicate-functions", "Import the existing function, or move it to polar.kit if neither module should own it.").
 applies("no-duplicate-functions", "polar/*.py").
 
@@ -12,9 +13,10 @@ sizable(F,H) :- body(F,H,N), N >= 6, app_def(F,_,_,_), not route(F,_), not named
 scope("no-duplicate-functions", F) :- sizable(F,_).
 violation("no-duplicate-functions", F, At) :- sizable(F,H), sizable(G,H), F > G, def(F,_,_,At).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/.agents/skills/slop-check/SKILL.md#L61
 rule("no-dead-code", error).
 title("no-dead-code", "Every function and class is used somewhere").
-why("no-dead-code", "Code nothing calls still has to be read, tested and migrated.").
+why("no-dead-code", ".agents/skills/slop-check/SKILL.md: \"Added in the diff but nothing calls it\". Code nothing calls still has to be read, tested and migrated. The rule is wider: it checks existing code too.").
 fix("no-dead-code", "Delete it.").
 applies("no-dead-code", "polar/*.py").
 

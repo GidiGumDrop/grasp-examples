@@ -1,6 +1,7 @@
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L155
 rule("no-session-commit", error).
 title("no-session-commit", "Never call session.commit()").
-why("no-session-commit", "The request or task middleware commits once at the end. An early commit makes half-finished work permanent if a later step fails.").
+why("no-session-commit", "server/AGENTS.md: \"Never call `session.commit()`\". The request or task middleware commits once at the end. An early commit makes half-finished work permanent if a later step fails.").
 fix("no-session-commit", "Remove the commit. Use `await session.flush()` if you need generated values or constraints checked before the request ends.").
 applies("no-session-commit", "polar/*.py").
 

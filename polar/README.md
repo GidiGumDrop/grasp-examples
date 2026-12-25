@@ -1,6 +1,9 @@
-# Polar's written rules as .lp
+# Rules for Polar
 
-Sources: `server/AGENTS.md`, `server/polar/backoffice/AGENTS.md`, the review skills in `.agents/skills`, `adr/`.
+43 of the 47 rules quote Polar's own instructions, checked against commit [`5c34d7cf9f2c`](https://github.com/polarsource/polar/tree/5c34d7cf9f2ce530fd6e608085dee197be05e3c2). A comment above each
+rule links the line. `endpoint-auth`, `backoffice-router`, `no-deleted-tests` and `no-weakened-tests` are general rules.
+
+Sources: `AGENTS.md`, `server/AGENTS.md`, the review skills in `.agents/skills`, `adr/`.
 
 | File | Protects |
 |---|---|
@@ -22,7 +25,7 @@ Sources: `server/AGENTS.md`, `server/polar/backoffice/AGENTS.md`, the review ski
 - **Already enforced by types or CI**: response models matching ORM objects, migration rules (ADR-0006).
 - **Possible, not done**: webhook pairs (ADR-0011), prompt minimisation (ADR-0012), KMS keys (ADR-0010),
   redundant `flush()`, errors that share a status code on one route, migration files.
-- **TypeScript** (`clients/AGENTS.md`): grasp has no TypeScript extractor yet.
+- **TypeScript** (`clients/AGENTS.md`): grasp reads TypeScript, but this pack only covers the Python server.
 
 ## Looser or stricter than the prose
 

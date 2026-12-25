@@ -1,6 +1,7 @@
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L108
 rule("repository-session", error).
 title("repository-session", "Repository methods use self.session, never a session parameter").
-why("repository-session", "A repository is built with from_session(session). A second session argument lets callers mix transactions and hides which one a query runs on.").
+why("repository-session", "server/AGENTS.md: \"Repository methods use `self.session`, not a `session` parameter.\" A repository is built with from_session(session). A second session argument lets callers mix transactions and hides which one a query runs on.").
 fix("repository-session", "Drop the parameter and use self.session. Take domain arguments only.").
 applies("repository-session", "polar/*repository*.py").
 
