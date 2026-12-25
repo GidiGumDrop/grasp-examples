@@ -1,8 +1,9 @@
 % The HTTP contract.
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L312
 rule("schema-inherits-id", error).
 title("schema-inherits-id", "Schemas get `id` from IDSchema").
-why("schema-inherits-id", "IDSchema carries the shared type, description and example.").
+why("schema-inherits-id", "server/AGENTS.md: \"The read schema gets `id` from `IDSchema`; don't redeclare `id: UUID4`.\" IDSchema carries the shared type, description and example.").
 fix("schema-inherits-id", "class Resource(IDSchema, TimestampedSchema, ResourceBase)").
 applies("schema-inherits-id", "polar/*schemas*.py").
 
@@ -10,9 +11,10 @@ scope("schema-inherits-id", C) :- base(C,"polar.kit.schemas.IDSchema"), schema(C
 violation("schema-inherits-id", V, At) :- member(V,C), schema(C), named(V,"id"), var_type(V,T), id_type(T), app_def(V,variable,M,At), M != "polar.kit.schemas".
 id_type("uuid.UUID"). id_type("pydantic.UUID4"). id_type("pydantic.types.UUID4").
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L313
 rule("update-schema-omissible", error).
 title("update-schema-omissible", "Optional update fields are Omissible[T] = MISSING").
-why("update-schema-omissible", "`T | None = None` cannot tell \"leave it alone\" from \"clear it\", so a PATCH can wipe data.").
+why("update-schema-omissible", "server/AGENTS.md: \"Use `Omissible[T] = MISSING` for update fields that callers can omit.\" `T | None = None` cannot tell \"leave it alone\" from \"clear it\", so a PATCH can wipe data.").
 fix("update-schema-omissible", "name: Omissible[str] = MISSING, or Omissible[str | None] = MISSING when null may clear it.").
 applies("update-schema-omissible", "polar/*schemas*.py").
 
@@ -25,9 +27,10 @@ field_call(V,S) :- call(S,V,header,_), target(S,("pydantic.Field";"pydantic.fiel
 defaults_to_none(V) :- value(V,none).
 defaults_to_none(V) :- field_call(V,S), arg(S,(0;"default"),none).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L320
 rule("enum-not-str", error).
 title("enum-not-str", "Status fields use their enum").
-why("enum-not-str", "str accepts typos and gives API clients no list of values.").
+why("enum-not-str", "server/AGENTS.md: \"Type fields with their enum (`status: ResourceStatus`), not `str`.\" str accepts typos and gives API clients no list of values. The rule is narrower: it only checks fields named `status`.").
 fix("enum-not-str", "status: ResourceStatus").
 applies("enum-not-str", "polar/*schemas*.py").
 
@@ -36,9 +39,10 @@ enum_field(V) :- member(V,C), schema(C), app_def(V,variable,_,_), named(V,N), en
 scope("enum-not-str", V) :- enum_field(V).
 violation("enum-not-str", V, At) :- enum_field(V), var_type(V,"builtins.str"), def(V,_,_,At).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/adr/0007-no-default-in-output-schemas.md#L20
 rule("output-schema-no-defaults", error).
 title("output-schema-no-defaults", "Response schemas have no default values").
-why("output-schema-no-defaults", "A default marks the field optional in OpenAPI, so generated clients get a wrongly optional field, and missing data goes unnoticed (ADR-0007).").
+why("output-schema-no-defaults", "adr/0007-no-default-in-output-schemas.md: \"Output schemas must never include default values.\" A default marks the field optional in OpenAPI, so generated clients get a wrongly optional field, and missing data goes unnoticed (ADR-0007).").
 fix("output-schema-no-defaults", "Declare Field(description=...) without a default and have the model provide the value.").
 applies("output-schema-no-defaults", "polar/*schemas*.py").
 
@@ -59,9 +63,10 @@ violation("output-schema-no-defaults", V, At) :- output(C), not input(C), member
 constant(V) :- ref(V,"typing.Literal",header).
 constant(V) :- ref(V,"typing.ClassVar",header).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L475
 rule("no-global-errors-in-responses", error).
-title("no-global-errors-in-responses", "Do not declare 401, 403 or a bare 422 in responses=").
-why("no-global-errors-in-responses", "Authentication errors apply to every route and belong in one global change; a content-less 422 overwrites FastAPI's validation schema and breaks the generated client.").
+title("no-global-errors-in-responses", "Do not declare 401 or a bare 422 in responses=").
+why("no-global-errors-in-responses", "server/AGENTS.md: \"Don't add the global authentication and permission errors (`401 Unauthorized`, `403` from the authenticator's scope check) to `responses=`\". Authentication errors apply to every route and belong in one global change; a content-less 422 overwrites FastAPI's validation schema and breaks the generated client. The rule is narrower: it checks 401 and a 422 without a model, not 403.").
 fix("no-global-errors-in-responses", "Declare only errors this endpoint raises, each with a model: 409: {\"model\": CaseClosedError.schema()}").
 applies("no-global-errors-in-responses", "polar/*endpoints*.py").
 
@@ -71,9 +76,10 @@ scope("no-global-errors-in-responses", F) :- declares(F,_).
 violation("no-global-errors-in-responses", F, S) :- declares(F,S), arg(S,"responses",key(int(401))).
 violation("no-global-errors-in-responses", F, S) :- declares(F,S), arg(S,"responses",key(int(422))), not arg(S,"responses",key(int(422),str("model"))).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L461
 rule("no-business-error-as-422", error).
 title("no-business-error-as-422", "Never re-raise a business error as PolarRequestValidationError").
-why("no-business-error-as-422", "422 means the payload was malformed. A conflict or missing resource has its own status code that clients branch on (ADR-0002).").
+why("no-business-error-as-422", "server/AGENTS.md: \"Don't catch and re-raise as `PolarRequestValidationError`\". 422 means the payload was malformed. A conflict or missing resource has its own status code that clients branch on (ADR-0002).").
 fix("no-business-error-as-422", "Let the PolarError propagate with its own status_code and declare it in responses=.").
 applies("no-business-error-as-422", "polar/*.py").
 
@@ -81,9 +87,10 @@ validation_error("polar.exceptions.PolarRequestValidationError").
 scope("no-business-error-as-422", F) :- raises(F,E,_,_), validation_error(E).
 violation("no-business-error-as-422", F, At) :- raises(F,E,At,handler), validation_error(E), app_def(F,_,_,_).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L471
 rule("errors-have-status", error).
 title("errors-have-status", "Errors an endpoint declares set a status code").
-why("errors-have-status", "The default is 500, which Sentry reports as a crash, so an expected conflict pages someone.").
+why("errors-have-status", "server/AGENTS.md: \"Always set a proper `status_code` for errors that are normal business operations.\" The default is 500, which Sentry reports as a crash, so an expected conflict pages someone.").
 fix("errors-have-status", "super().__init__(\"This case is closed.\", 409)").
 applies("errors-have-status", "polar/*.py").
 
@@ -98,9 +105,10 @@ has_status(C) :- def(C,class,"polar.exceptions",_), member(I,C), named(I,"__init
 scope("errors-have-status", E) :- declared_error(E).
 violation("errors-have-status", E, At) :- declared_error(E), not has_status(E), app_def(E,class,_,At).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L167-L168
 rule("typed-filters", error).
 title("typed-filters", "Pass filters as typed attributes, not **filters.model_dump()").
-why("typed-filters", "Unpacking hides renamed or missing filters from the type checker.").
+why("typed-filters", "server/AGENTS.md: \"Pass typed attributes to services rather than unpacking `model_dump()`.\" Unpacking hides renamed or missing filters from the type checker.").
 fix("typed-filters", "service.list(session, auth_subject, organization_id=filters.organization_id)").
 applies("typed-filters", "polar/*endpoints*.py").
 
@@ -109,9 +117,10 @@ takes_filters(F) :- param_type(F,_,C), query_schema(C), route(F,_).
 scope("typed-filters", F) :- takes_filters(F).
 violation("typed-filters", F, S) :- takes_filters(F), call(S,F,body,_), arg(S,"**",result(D)), call(D,_,_,"model_dump").
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L163
 rule("filters-in-query-schema", error).
 title("filters-in-query-schema", "List filters are grouped in a QuerySchema").
-why("filters-in-query-schema", "Filters in a model are versioned, reused by export and reporting routes, and typed all the way to the service.").
+why("filters-in-query-schema", "server/AGENTS.md: \"Group list and reporting filters in a `QuerySchema` model\". Filters in a model are versioned, reused by export and reporting routes, and typed all the way to the service.").
 fix("filters-in-query-schema", "filters: Annotated[ResourceListParams, Query()], with Field(None, description=...) per filter.").
 applies("filters-in-query-schema", "polar/*endpoints*.py").
 
@@ -121,9 +130,10 @@ scope("filters-in-query-schema", F) :- takes_filters(F).
 violation("filters-in-query-schema", F, S) :- query_param(F,S), bare_query(S).
 exemplar("filters-in-query-schema", F) :- takes_filters(F).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/server/AGENTS.md#L489-L490
 rule("destructive-marked", error).
 title("destructive-marked", "Destructive MCP and CLI operations are marked").
-why("destructive-marked", "The marker drives the CLI confirmation prompt and the MCP destructiveHint. Without it an agent deletes or refunds without asking.").
+why("destructive-marked", "server/AGENTS.md: \"Write endpoints, or request fields, that delete, revoke, archive, disable, rotate credentials or move money must be marked with the helpers in `polar/openapi.py`\". The marker drives the CLI confirmation prompt and the MCP destructiveHint. Without it an agent deletes or refunds without asking.").
 fix("destructive-marked", "openapi_extra=destructive() on the route, or destructive_when_equals(...) on the field.").
 applies("destructive-marked", "polar/*endpoints*.py").
 
@@ -136,9 +146,10 @@ marked(F) :- call(S,F,decorator,_), target(S,("polar.openapi.destructive";"polar
 scope("destructive-marked", F) :- tool(F).
 violation("destructive-marked", F, At) :- dangerous(F), not marked(F), def(F,_,_,At).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/.agents/skills/api-surface-review/SKILL.md#L44-L45
 rule("private-tag-not-hidden", error).
 title("private-tag-not-hidden", "Hide endpoints with APITag.private, not include_in_schema=False").
-why("private-tag-not-hidden", "A hidden route disappears from the internal client and from schema checks too.").
+why("private-tag-not-hidden", ".agents/skills/api-surface-review/SKILL.md: \"Never hide something with `include_in_schema=False`; use `tags=[APITag.private]`.\" A hidden route disappears from the internal client and from schema checks too.").
 fix("private-tag-not-hidden", "tags=[APITag.private]").
 applies("private-tag-not-hidden", "polar/*endpoints*.py").
 
@@ -147,18 +158,20 @@ scope("private-tag-not-hidden", O) :- tagged(S), call(S,O,_,_).
 violation("private-tag-not-hidden", F, S) :- route(F,_), call(S,F,decorator,_), arg(S,"include_in_schema",int(0)), app_def(F,_,_,_).
 violation("private-tag-not-hidden", R, S) :- router(R), call(S,R,header,_), arg(S,"include_in_schema",int(0)), app_def(R,_,_,_).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/.agents/skills/api-surface-review/SKILL.md#L98
 rule("root-trailing-slash", error).
 title("root-trailing-slash", "Root endpoints are \"/\", not \"\"").
-why("root-trailing-slash", "Every collection URL ends in a slash; mixing forms causes redirects that drop the body of a POST.").
+why("root-trailing-slash", ".agents/skills/api-surface-review/SKILL.md: \"Trailing slash on root endpoints.\" Every collection URL ends in a slash; mixing forms causes redirects that drop the body of a POST.").
 fix("root-trailing-slash", "@router.get(\"/\")").
 applies("root-trailing-slash", "polar/*endpoints*.py").
 
 scope("root-trailing-slash", F) :- call(S,F,decorator,_), route(F,_), arg(S,0,str("/")).
 violation("root-trailing-slash", F, S) :- call(S,F,decorator,V), verb(V), route(F,_), arg(S,0,str("")), app_def(F,_,_,_).
 
+% Source: https://github.com/polarsource/polar/blob/5c34d7cf9f2ce530fd6e608085dee197be05e3c2/.agents/skills/api-surface-review/SKILL.md#L82
 rule("api-field-removed", error).
 title("api-field-removed", "Response fields may not disappear").
-why("api-field-removed", "Merchants already wrote code against this field, and the generated SDKs expose it.").
+why("api-field-removed", ".agents/skills/api-surface-review/SKILL.md: \"Breaking = removing a field\". Merchants already wrote code against this field, and the generated SDKs expose it. The rule is stricter: Polar asks for a usage check and a human decision; the rule reports every removal.").
 fix("api-field-removed", "Keep the field. Removing one is a breaking change a human must approve.").
 applies("api-field-removed", "polar/*schemas*.py").
 

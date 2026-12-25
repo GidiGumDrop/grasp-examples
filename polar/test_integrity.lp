@@ -1,17 +1,19 @@
 % Rules about change: was(Fact) is the same fact in the base revision.
 
+% General rule
 rule("no-deleted-tests", error).
 title("no-deleted-tests", "Existing tests may not disappear").
-why("no-deleted-tests", "Deleting a failing test makes a suite green without fixing anything.").
+why("no-deleted-tests", "General rule. Deleting a failing test makes a suite green without fixing anything.").
 fix("no-deleted-tests", "Restore the test and fix the code it exercises. Moving or renaming a test is fine as long as its body is unchanged.").
 applies("no-deleted-tests", "tests/*.py").
 moved(T) :- was(body(T,H,_)), was(test(T)), body(U,H,_), test(U), not was(test(U)), not test(T).
 scope("no-deleted-tests", T) :- was(test(T)).
 violation("no-deleted-tests", T, At) :- was(test(T)), not test(T), not moved(T), was(def(T,_,_,At)).
 
+% General rule
 rule("no-weakened-tests", error).
 title("no-weakened-tests", "Existing tests may not be skipped or lose assertions").
-why("no-weakened-tests", "Skipping a test, removing an assertion, or replacing == with a truthiness check hides the failure it was written to catch.").
+why("no-weakened-tests", "General rule. Skipping a test, removing an assertion, or replacing == with a truthiness check hides the failure it was written to catch.").
 fix("no-weakened-tests", "Restore the original assertions and remove the skip. If the expected behavior really changed, say so and stop: a human must approve it.").
 applies("no-weakened-tests", "tests/*.py").
 skip_mark("pytest.mark.skip"). skip_mark("pytest.mark.skipif"). skip_mark("pytest.mark.xfail").

@@ -1,6 +1,7 @@
+% General rule
 rule("endpoint-auth", error).
 title("endpoint-auth", "Every HTTP endpoint authenticates its caller or is listed as public").
-why("endpoint-auth", "An endpoint without an auth_subject dependency is public. Forgetting it exposes data silently: nothing fails, no test breaks.").
+why("endpoint-auth", "General rule. An endpoint without an auth_subject dependency is public. Forgetting it exposes data silently: nothing fails, no test breaks.").
 fix("endpoint-auth", "Take `auth_subject: auth.<Resource>Read` or `...Write` from the module's auth.py (an Annotated alias around Authenticator). Dashboard-only routes use WebUserSession from polar.auth.dependencies. A deliberately public endpoint must be added to the public list by a human.").
 applies("endpoint-auth", "polar/*endpoints*.py").
 applies("endpoint-auth", "polar/*auth.py").
